@@ -97,6 +97,11 @@
 
   networking.nftables.enable = true;
 
+  # with a pre-23.11 stateVersion, nixos flushes the whole ruleset on every reload, which deletes
+  # the table netavark keeps for container port forwards. the rules nixos manages live in their own
+  # tables, which it already deletes on reload, so a full flush isn't needed
+  networking.nftables.flushRuleset = false;
+
   nix = {
     package = pkgs.lixPackageSets.stable.lix;
 
