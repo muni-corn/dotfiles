@@ -38,6 +38,13 @@
         twitchtrot-linkstack = {
           autoStart = true;
           environment = {
+            APP_DEBUG = "false";
+            APP_ENV = "production";
+            IGNITION_ENABLE_RUNNABLE_SOLUTIONS = "false";
+            LOG_LEVEL = "info";
+            PHP_MEMORY_LIMIT = "256M";
+            UPLOAD_MAX_FILESIZE = "8M";
+
             # tell apache inside the container its public hostname so asset
             # urls are generated correctly when behind a reverse proxy
             HTTP_SERVER_NAME = "links.twitchtrot.horse";
