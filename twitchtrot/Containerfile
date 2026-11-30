@@ -1,0 +1,29 @@
+# patched linkstack image for twitchtrot.
+#
+# upstream's image is built on alpine edge and only picks up package updates when linkstack
+# publishes a new build. this layer upgrades the packages again so php security fixes land without
+# waiting for upstream.
+#
+# to rebuild after upstream publishes a new image (or to pick up newer alpine packages):
+#
+#   1. look up the digest to build on:
+#        skopeo inspect docker://docker.io/linkstackorg/linkstack:latest --format '{{.Digest}}'
+#      and replace the one in FROM below
+#   2. podman build --format docker --pull=always -t docker.io/musicaloft/linkstack:<tag> twitchtrot/
+#      (docker format keeps upstream's healthcheck, which the oci format drops)
+#   3. check the php version: podman run --rm --entrypoint php83 <image> -v
+#   4. podman push docker.io/musicaloft/linkstack:<tag>
+#   5. skopeo inspect docker://docker.io/musicaloft/linkstack:<tag> --format '{{.Digest}}'
+#      and pin that digest as the image in default.nix
+FROM docker.io/linkstackorg/linkstack@sha256:2920f70e15ae01a9d943cc90b96fc6198f6ac79260491deabf96103c42d49357
+
+# upstream switches to the apache user at the end of its build, so apk needs root again
+USER root
+
+# upgrading can leave root-owned files in /etc/php83, and the entrypoint needs to write its custom
+# ini there as the apache user, so repeat upstream's ownership fix afterwards
+RUN apk upgrade --no-cache \
+    && chmod -R 755 /etc/php83 \
+    && chown -R apache:apache /etc/php83
+
+USER apache:apache
