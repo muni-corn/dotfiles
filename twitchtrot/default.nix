@@ -58,10 +58,11 @@
 
           # pinned by digest so the image can't change underneath us. with
           # `latest`, podman only pulled once, so the running version was
-          # whatever happened to be current on first start. to update, look up
-          # the new digest (`skopeo inspect docker://docker.io/linkstackorg/linkstack:latest`)
-          # and replace this one
-          image = "docker.io/linkstackorg/linkstack@sha256:2920f70e15ae01a9d943cc90b96fc6198f6ac79260491deabf96103c42d49357";
+          # whatever happened to be current on first start. this is our own
+          # build of upstream's image with the alpine packages upgraded (see
+          # the Containerfile in this directory, which also explains how to
+          # rebuild, push and look up the new digest to replace this one)
+          image = "docker.io/musicaloft/linkstack@sha256:a682e3c205b98ee2be3044446df3e43235728e0aac172b1764545ff462d96130";
           ports = [
             "127.0.0.1:8998:80"
             "127.0.0.1:8999:443"
