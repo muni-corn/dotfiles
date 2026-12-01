@@ -20,4 +20,7 @@
     # aaaa record would advertise an address that can't be reached
     usev6 = "";
   };
+
+  # workaround suggested by https://github.com/NixOS/nixpkgs/issues/350408
+  systemd.services.ddclient.after = [ "nss-user-lookup.target" ];
 }
