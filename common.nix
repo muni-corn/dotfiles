@@ -125,6 +125,7 @@
     settings = {
       auto-optimise-store = true;
       allowed-users = [ "muni" ];
+      keep-outputs = true;
       trusted-users = [
         "muni"
         "root"
