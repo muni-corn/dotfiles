@@ -99,6 +99,7 @@
       };
       keys = {
         normal = {
+          g.q = ":reflow";
           space.space = "file_picker";
           space.w = ":w";
           space.q = ":q";
