@@ -45,6 +45,9 @@ let
     # system-bootup: prefer system-bootup, fall back to system-ready
     link_sound system-bootup system-bootup system-ready
 
+    # system-ready: direct match
+    link_sound system-ready system-ready
+
     # system-shutdown: direct match
     link_sound system-shutdown system-shutdown
 
