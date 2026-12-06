@@ -44,7 +44,7 @@
     ];
 
     programs = {
-      hyprlock.settings = (import ../utils.nix { inherit config lib; }).mkHyprlockSettings "DP-2";
+      hyprlock.settings = (import ../muni/utils.nix { inherit config lib; }).mkHyprlockSettings "DP-2";
 
       niri.settings = {
         # open games on main monitor
