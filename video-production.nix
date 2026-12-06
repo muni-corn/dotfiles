@@ -1,14 +1,6 @@
 { pkgs, ... }:
 {
-  home-manager.users.muni.home.packages = with pkgs; [
-    blender
-    # davinci-resolve
-    friction-graphics
-    # kdePackages.kdenlive
-    losslesscut-bin
-    movit
-    synfigstudio
-  ];
+  home-manager.users.muni = ./muni/features/video-production.nix;
 
   # for Blender
   systemd.tmpfiles.rules = [
