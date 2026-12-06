@@ -117,7 +117,7 @@ in
 
       systemd.services = {
         canberra-system-bootup = {
-          description = "Play Bootup Sound";
+          description = "Play bootup sound";
           # sound.target is passive and not pulled into the boot sequence by default,
           # so we use multi-user.target to ensure this actually runs on boot.
           wantedBy = [ "multi-user.target" ];
@@ -126,6 +126,7 @@ in
           conflicts = [ "shutdown.target" ];
           unitConfig.DefaultDependencies = false;
           # prevent nixos-rebuild switch/test from re-running the boot sound.
+          # only covers actual changes to the unit.
           restartIfChanged = false;
           serviceConfig = commonServiceConfig // {
             ExecStart = "${canberraBootBin} system-bootup";
@@ -133,7 +134,7 @@ in
         };
 
         canberra-system-shutdown = {
-          description = "Play Shutdown Sound";
+          description = "Play shutdown sound";
           wantedBy = [
             "halt.target"
             "poweroff.target"
@@ -141,6 +142,7 @@ in
           before = [ "shutdown.target" ];
           unitConfig.DefaultDependencies = false;
           # prevent nixos-rebuild from interfering with shutdown sound services.
+          # only covers actual changes to the unit.
           restartIfChanged = false;
           stopIfChanged = false;
           serviceConfig = commonServiceConfig // {
@@ -149,7 +151,7 @@ in
         };
 
         canberra-system-shutdown-reboot = {
-          description = "Play Reboot Sound";
+          description = "Play reboot sound";
           wantedBy = [
             "reboot.target"
             "kexec.target"
@@ -157,6 +159,7 @@ in
           before = [ "shutdown.target" ];
           unitConfig.DefaultDependencies = false;
           # prevent nixos-rebuild from interfering with shutdown sound services.
+          # only covers actual changes to the unit.
           restartIfChanged = false;
           stopIfChanged = false;
           serviceConfig = commonServiceConfig // {
