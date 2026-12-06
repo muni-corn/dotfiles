@@ -134,13 +134,7 @@
   };
 
   # allow unfree packages to be installed
-  nixpkgs.config = {
-    allowUnfree = true;
-    permittedInsecurePackages = [
-      "libsoup-2.74.3"
-      "libxml2-2.13.8"
-    ];
-  };
+  nixpkgs.config = import ./nixpkgs-config.nix;
 
   programs = {
     fish.enable = true;
