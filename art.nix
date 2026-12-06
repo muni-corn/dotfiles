@@ -11,6 +11,5 @@
     SUBSYSTEM=="usb", ATTRS{idVendor}=="256c", ATTRS{idProduct}=="2009", GROUP="input", MODE="0660"
   '';
 
-  home-manager.users.muni.xdg.configFile."OpenTabletDriver/Presets/Krita.json".source =
-    ./otd_krita_preset.json;
+  home-manager.users.muni = ./muni/features/art.nix;
 }
