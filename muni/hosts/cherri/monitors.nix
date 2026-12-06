@@ -1,5 +1,5 @@
 {
-  home-manager.users.muni.programs.niri.settings.outputs = {
+  programs.niri.settings.outputs = {
     "PNP(DZX) KYY 0000000000000".position = {
       x = 0;
       y = 0;

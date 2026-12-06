@@ -1,9 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ lib, pkgs, ... }:
 {
   imports = [
     ../art.nix
@@ -15,7 +10,6 @@
     ../sops
     ./btrbk.nix
     ./hardware.nix
-    ./monitors.nix
     ./wireguard.nix
   ];
 
@@ -29,27 +23,7 @@
 
   environment.defaultPackages = with pkgs; [ blender ];
 
-  home-manager.users.muni = {
-    programs = {
-      hyprlock.settings =
-        ((import ../muni/utils.nix { inherit config lib; }).mkHyprlockSettings "eDP-1")
-        // {
-          auth = {
-            "fingerprint:enabled" = true;
-            "fingerprint:ready_message" = "Scan to unlock";
-            "fingerprint:present_message" = "Checking";
-          };
-        };
-    };
-
-    # laptop sleeps after 30min of inactivity
-    services.hypridle.settings.listener = [
-      {
-        timeout = 1800;
-        on-timeout = "systemctl suspend";
-      }
-    ];
-  };
+  home-manager.users.muni = ../muni/hosts/cherri;
 
   musnix.soundcardPciId = "c1:00.6";
 
