@@ -119,4 +119,9 @@
       };
     };
   };
+
+  stylix.targets.firefox = {
+    profileNames = [ "muni" ];
+    firefoxGnomeTheme.enable = true;
+  };
 }

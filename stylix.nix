@@ -11,9 +11,4 @@
 
     plymouth.enable = false;
   };
-
-  home-manager.users.muni.stylix.targets.firefox = {
-    profileNames = [ "muni" ];
-    firefoxGnomeTheme.enable = true;
-  };
 }
