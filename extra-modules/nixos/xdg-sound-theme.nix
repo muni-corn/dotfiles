@@ -61,6 +61,10 @@ let
   commonServiceConfig = {
     Type = "oneshot";
     Environment = "XDG_DATA_DIRS=/run/current-system/sw/share";
+
+    # keeps the service alive after playing sounds so that future configuration
+    # switches (while the system has already booted) don't play it again
+    RemainAfterExit = true;
   };
 in
 {
