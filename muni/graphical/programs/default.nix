@@ -13,6 +13,7 @@
   ];
 
   home.packages = with pkgs; [
+    bambu-studio
     blanket
     digikam
     geogebra6
