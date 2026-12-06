@@ -85,8 +85,7 @@ in
         default = null;
         description = ''
           Package providing the sound theme files. When set, this
-          package is added to system packages and `xdg.sounds.enable`
-          is forced on.
+          package is added to system packages.
         '';
       };
     };
@@ -100,7 +99,6 @@ in
 
   config = mkMerge [
     (mkIf (themeCfg.package != null) {
-      xdg.sounds.enable = true;
       environment.systemPackages = [ themeCfg.package ];
     })
 
