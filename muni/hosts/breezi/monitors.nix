@@ -1,5 +1,5 @@
 {
-  home-manager.users.muni.programs.niri.settings.outputs = {
+  programs.niri.settings.outputs = {
     "Acer Technologies SB220Q 0x103035FB".position = {
       x = 0;
       y = 0;

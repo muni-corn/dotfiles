@@ -1,9 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ pkgs, ... }:
 {
   imports = [
     ../art.nix
@@ -17,7 +12,6 @@
     ../vr.nix
     ./btrbk.nix
     ./hardware.nix
-    ./monitors.nix
   ];
 
   hardware = {
@@ -32,73 +26,7 @@
     graphics.enable32Bit = true;
   };
 
-  home-manager.users.muni = {
-    home.packages = with pkgs; [
-      # photo
-      gmic
-      gmic-qt
-
-      # emulators and "emulators"
-      wineWow64Packages.waylandFull
-      winetricks
-    ];
-
-    programs = {
-      hyprlock.settings = (import ../muni/utils.nix { inherit config lib; }).mkHyprlockSettings "DP-2";
-
-      niri.settings = {
-        # open games on main monitor
-        window-rules = [
-          {
-            matches = [
-              {
-                app-id = "^steam_app.*$";
-              }
-            ];
-
-            open-on-output = "DP-2";
-          }
-        ];
-
-        # desktop-specific services to start with niri
-        spawn-at-startup = [
-          # start openrgb
-          {
-            command = [
-              "openrgb"
-              "--startminimized"
-            ];
-          }
-
-          # start corectrl with the gaming profile
-          {
-            command = [
-              "corectrl"
-              "--minimize-systray"
-              "--activate-manual-profile"
-              "Gaming"
-            ];
-          }
-        ];
-      };
-    };
-
-    services = {
-      easyeffects = {
-        enable = true;
-        extraPresets.mic_boost = builtins.fromJSON (builtins.readFile ./mic_boost.json);
-        preset = "mic_boost";
-      };
-
-      # desktop sleeps after 24h of inactivity
-      hypridle.settings.listener = [
-        {
-          timeout = 86400;
-          on-timeout = "systemctl suspend";
-        }
-      ];
-    };
-  };
+  home-manager.users.muni = ../muni/hosts/breezi;
 
   musnix.soundcardPciId = "13:00.1";
 
