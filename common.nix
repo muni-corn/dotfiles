@@ -248,7 +248,7 @@
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP0f4PM3RULjNQBXS2/fMOe/NwbSjzKJZc5gJFgTiudu muni@munibot"
       ];
 
-      shell = config.home-manager.users.muni.programs.fish.package;
+      shell = config.programs.fish.package;
     };
 
     # devenv machines deploys over root ssh. only the personal key is
