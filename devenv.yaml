@@ -72,8 +72,6 @@ inputs:
     inputs:
       nixpkgs:
         follows: nixpkgs
-  llm-agents:
-    url: github:numtide/llm-agents.nix
   rustfava:
     url: github:rustledger/rustfava
     inputs:
