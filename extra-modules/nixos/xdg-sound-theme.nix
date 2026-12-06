@@ -66,6 +66,11 @@ let
     # switches (while the system has already booted) don't play it again
     RemainAfterExit = true;
   };
+
+  # adding the "-" prefix matches canberra's upstream units and ignores exit
+  # codes so failures playing a sound don't trip system-switching failures or
+  # `devenv machines` rollbacks
+  mkExecStart = event: "-${canberraBootBin} ${event}";
 in
 {
   meta.maintainers = with lib.maintainers; [ municorn ];
@@ -129,7 +134,7 @@ in
           # only covers actual changes to the unit.
           restartIfChanged = false;
           serviceConfig = commonServiceConfig // {
-            ExecStart = "${canberraBootBin} system-bootup";
+            ExecStart = mkExecStart "system-bootup";
           };
         };
 
@@ -146,7 +151,7 @@ in
           restartIfChanged = false;
           stopIfChanged = false;
           serviceConfig = commonServiceConfig // {
-            ExecStart = "${canberraBootBin} system-shutdown";
+            ExecStart = mkExecStart "system-shutdown";
           };
         };
 
@@ -163,7 +168,7 @@ in
           restartIfChanged = false;
           stopIfChanged = false;
           serviceConfig = commonServiceConfig // {
-            ExecStart = "${canberraBootBin} system-shutdown-reboot";
+            ExecStart = mkExecStart "system-shutdown-reboot";
           };
         };
       };
