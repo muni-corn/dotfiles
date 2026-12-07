@@ -12,6 +12,8 @@
     ./syncthing.nix
     ./tmpfiles.nix
     ./trash-cleanup.nix
+
+    ./features/cad.nix
   ];
 
   home = {
