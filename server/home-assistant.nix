@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 {
   # lan-only udp 4002 for govee_light_local is opened in firewall.nix
   services = {
@@ -21,6 +21,9 @@
         automation = "!include automations.yaml";
       };
       configWritable = true;
+      customComponents = with pkgs.home-assistant-custom-components; [
+        bambu_lab
+      ];
       extraComponents = [
         "default_config"
         "esphome"
