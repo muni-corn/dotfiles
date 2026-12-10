@@ -27,6 +27,18 @@
       doCheck = false;
     });
 
+    # bambuddy writes its database and logs next to its source by default,
+    # which is the read-only nix store. point them at the user's data dir
+    # unless the caller already chose somewhere (like the system service does)
+    bambuddy = prev.bambuddy.overrideAttrs (old: {
+      postInstall = (old.postInstall or "") + ''
+        wrapProgram $out/bin/bambuddy \
+          --run 'export DATA_DIR="''${DATA_DIR:-''${XDG_DATA_HOME:-$HOME/.local/share}/bambuddy}"' \
+          --run 'export LOG_DIR="''${LOG_DIR:-$DATA_DIR/logs}"' \
+          --run 'mkdir -p "$DATA_DIR" "$LOG_DIR"'
+      '';
+    });
+
     # package for videoduplicatefinder
     videoduplicatefinder = final.callPackage ../pkgs/videoduplicatefinder { };
   })
