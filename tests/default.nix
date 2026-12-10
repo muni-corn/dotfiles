@@ -12,6 +12,7 @@ let
 in
 {
   outputs.checks = {
+    bambuddy-sandbox = mkTest ./bambuddy-sandbox.nix;
     hdparm-sandbox = mkTest ./hdparm-sandbox.nix;
     munibot-sandbox = mkTest ./munibot-sandbox.nix;
     timew-sync-server-sandbox = mkTest ./timew-sync-server-sandbox.nix;
