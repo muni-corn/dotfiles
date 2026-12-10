@@ -5,6 +5,7 @@ let
   # through the tunnel; otherwise they'd resolve to the public address, connect
   # over the internet, and get a 403
   privateHostnames = [
+    "3dp.municorn.me"
     "dns.musicaloft.com"
     "hass.municorn.me"
     "hydra.musicaloft.com"
