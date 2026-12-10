@@ -8,6 +8,7 @@
   imports = [
     ./adguard.nix
     ./attic.nix
+    ./bambuddy.nix
     ./caddy.nix
     ./ddclient.nix
     ./firewall.nix
