@@ -31,6 +31,7 @@
         "govee_light_local"
         "http"
         "met"
+        "mqtt"
         "tplink"
       ];
     };
