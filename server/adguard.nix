@@ -6,6 +6,7 @@ let
   # over the internet, and get a 403
   privateHostnames = [
     "3dp.municorn.me"
+    "bambu.municorn.me"
     "dns.musicaloft.com"
     "hass.municorn.me"
     "hydra.musicaloft.com"

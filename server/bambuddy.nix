@@ -7,11 +7,18 @@ in
 {
   # lan and vpn only: bambuddy can control printers and show their cameras,
   # and its own login is opt-in
-  services.caddy.virtualHosts."3dp.municorn.me".extraConfig = ''
-    import security_headers
-    import private_only
-    reverse_proxy 127.0.0.1:${toString port}
-  '';
+  services.caddy.virtualHosts =
+    let
+      commonConfig = ''
+        import security_headers
+        import private_only
+        reverse_proxy 127.0.0.1:${toString port}
+      '';
+    in
+    {
+      "3dp.municorn.me".extraConfig = commonConfig;
+      "bambu.municorn.me".extraConfig = commonConfig;
+    };
 
   systemd.services.bambuddy = {
     description = "Bambuddy dashboard for Bambu Lab printers";

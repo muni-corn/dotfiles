@@ -5,6 +5,7 @@
       "ssh.muni.bot"
 
       "3dp.municorn.me"
+      "bambu.municorn.me"
       "hass.municorn.me"
 
       "ai.musicaloft.com"
