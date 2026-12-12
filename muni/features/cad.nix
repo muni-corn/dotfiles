@@ -4,5 +4,6 @@
     openscad-unstable
     openscad-lsp
     orca-slicer
+    toona
   ];
 }
