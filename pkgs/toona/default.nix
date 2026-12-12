@@ -63,6 +63,14 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   buildAndTestSubdir = "${appDir}/src-tauri";
 
+  # the in-app updater can't replace anything in the read-only store, so the
+  # first-run sheet shouldn't offer to check for updates unless asked to
+  postPatch = ''
+    substituteInPlace ${appDir}/src/Sheets.tsx \
+      --replace-fail 'const [updates, setUpdates] = useState(true);' 'const [updates, setUpdates] = useState(false);' \
+      --replace-fail '? sheet.prefs.updates : true);' '? sheet.prefs.updates : false);'
+  '';
+
   # the updater artifacts are signed with the maintainers' private key, which
   # we don't have
   tauriBuildFlags = [
