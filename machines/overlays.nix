@@ -39,6 +39,9 @@
       '';
     });
 
+    # package for toona, which adds third-party filaments to slicers
+    toona = final.callPackage ../pkgs/toona { };
+
     # package for videoduplicatefinder
     videoduplicatefinder = final.callPackage ../pkgs/videoduplicatefinder { };
   })
