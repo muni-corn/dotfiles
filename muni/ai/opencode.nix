@@ -31,6 +31,9 @@
         ./skills
         "${pkgs.solidcraft.src}/skills"
       ];
+
+      # solidcraft's skills readme isn't a skill
+      postBuild = "rm $out/README.md";
     }}";
 
     settings = {
