@@ -1,8 +1,20 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
+let
+  # skills are taken from solidcraft's own source so they always match the installed version
+  solidcraftSkills = [
+    "solidcraft-checking"
+    "solidcraft-editing"
+    "solidcraft-mechanisms"
+    "solidcraft-modeling"
+    "solidcraft-reporting"
+    "solidcraft-sheetmetal"
+  ];
+in
 {
   home = {
     packages = [
@@ -23,7 +35,10 @@
     enableMcpIntegration = true;
 
     context = ./context.md;
-    skills = ./skills;
+    skills = {
+      git-commits = ./skills/git-commits.md;
+    }
+    // lib.genAttrs solidcraftSkills (name: "${pkgs.solidcraft.src}/skills/${name}");
 
     settings = {
       "$schema" = "https://opencode.ai/config.json";
