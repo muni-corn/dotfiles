@@ -1,20 +1,8 @@
 {
   config,
-  lib,
   pkgs,
   ...
 }:
-let
-  # skills are taken from solidcraft's own source so they always match the installed version
-  solidcraftSkills = [
-    "solidcraft-checking"
-    "solidcraft-editing"
-    "solidcraft-mechanisms"
-    "solidcraft-modeling"
-    "solidcraft-reporting"
-    "solidcraft-sheetmetal"
-  ];
-in
 {
   home = {
     packages = [
@@ -35,10 +23,15 @@ in
     enableMcpIntegration = true;
 
     context = ./context.md;
-    skills = {
-      git-commits = ./skills/git-commits.md;
-    }
-    // lib.genAttrs solidcraftSkills (name: "${pkgs.solidcraft.src}/skills/${name}");
+    # solidcraft's skills come from its own source so they match the installed version
+    # (stringified because the option would otherwise merge the derivation as an attribute set)
+    skills = "${pkgs.symlinkJoin {
+      name = "opencode-skills";
+      paths = [
+        ./skills
+        "${pkgs.solidcraft.src}/skills"
+      ];
+    }}";
 
     settings = {
       "$schema" = "https://opencode.ai/config.json";
