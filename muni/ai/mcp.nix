@@ -28,6 +28,11 @@
         headers.Authorization = "Bearer {file:${config.sops.secrets.mcp_github_pat.path}}";
       };
 
+      solidcraft = {
+        command = lib.getExe' pkgs.solidcraft "solidcraft-cli";
+        args = [ "mcp" ];
+      };
+
       searxng = {
         command = "uvx";
         args = [
