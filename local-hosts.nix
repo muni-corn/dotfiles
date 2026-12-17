@@ -7,6 +7,7 @@
       "3dp.municorn.me"
       "bambu.municorn.me"
       "hass.municorn.me"
+      "spools.municorn.me"
 
       "ai.musicaloft.com"
       "attic.musicaloft.com"

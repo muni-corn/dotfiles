@@ -29,6 +29,7 @@
     ./postfix.nix
     ./searx.nix
     ./sops.nix
+    ./spoolman.nix
     ./sync.nix
     ./wireguard.nix
     ../local-hosts.nix

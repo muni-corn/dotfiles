@@ -11,6 +11,7 @@ let
     "hass.municorn.me"
     "hydra.musicaloft.com"
     "id.musicaloft.com"
+    "spools.municorn.me"
     "tasks.musicaloft.com"
     "time.musicaloft.com"
   ];
