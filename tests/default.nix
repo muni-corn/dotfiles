@@ -15,6 +15,7 @@ in
     bambuddy-sandbox = mkTest ./bambuddy-sandbox.nix;
     hdparm-sandbox = mkTest ./hdparm-sandbox.nix;
     munibot-sandbox = mkTest ./munibot-sandbox.nix;
+    spoolman-sandbox = mkTest ./spoolman-sandbox.nix;
     timew-sync-server-sandbox = mkTest ./timew-sync-server-sandbox.nix;
   };
 }
