@@ -41,9 +41,10 @@
       # configure models
       model = "anthropic/claude-sonnet-5-5";
       small_model = "anthropic/claude-haiku-5-5";
-      agent.plan.model = "anthropic/claude-opus-5-5";
 
-      permission = {
+      agents.plan.model = "anthropic/claude-opus-5-5";
+
+      permissions = {
         edit = {
           "docs/plans/*" = "allow";
           "docs/notes/*" = "allow";
@@ -58,38 +59,9 @@
       };
 
       # configure api keys
-      provider = {
-        openai.options.apiKey = "{file:${config.sops.secrets.opencode_openai_api_key.path}}";
-        anthropic = {
-          options.apiKey = "{file:${config.sops.secrets.opencode_anthropic_api_key.path}}";
-          models."claude-opus-5-5".variants = {
-            low.thinking = {
-              type = "adaptive";
-              display = "summarized";
-              effort = "low";
-            };
-            medium.thinking = {
-              type = "adaptive";
-              display = "summarized";
-              effort = "medium";
-            };
-            high.thinking = {
-              type = "adaptive";
-              display = "summarized";
-              effort = "high";
-            };
-            xhigh.thinking = {
-              type = "adaptive";
-              display = "summarized";
-              effort = "xhigh";
-            };
-            max.thinking = {
-              type = "adaptive";
-              display = "summarized";
-              effort = "max";
-            };
-          };
-        };
+      providers = {
+        openai.settings.apiKey = "{file:${config.sops.secrets.opencode_openai_api_key.path}}";
+        anthropic.settings.apiKey = "{file:${config.sops.secrets.opencode_anthropic_api_key.path}}";
       };
     };
 
