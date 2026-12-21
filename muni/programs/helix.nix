@@ -12,6 +12,7 @@
       mpls
       nixd
       nixfmt
+      topiary
       typescript-language-server
       oxfmt
       oxlint
@@ -312,6 +313,19 @@
               "nixd"
               "devenv"
             ];
+          }
+
+          # openscad
+          {
+            name = "openscad";
+            formatter = {
+              command = "topiary";
+              args = [
+                "format"
+                "--language"
+                "openscad"
+              ];
+            };
           }
 
           # python
