@@ -1,8 +1,8 @@
 { pkgs, ... }: {
   home.packages = with pkgs; [
     freecad-wayland
-    openscad-unstable
     openscad-lsp
+    openscad-unstable
     orca-slicer
     solidcraft
     toona
