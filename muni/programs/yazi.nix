@@ -81,7 +81,6 @@
         mediainfo
         mount
         ouch
-        restore
         rich-preview
         rsync
         smart-enter
