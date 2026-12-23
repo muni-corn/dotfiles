@@ -93,8 +93,16 @@
     }
   ];
 
-  # disable the wireless interface, because it causes issues for some reason
+  # networkmanager owns dhcp here. dhcpcd would otherwise run alongside it and
+  # clear the link's dns server on carrier blips, which makes resolved fall back
+  # to public resolvers. facter turns dhcp on for every detected interface, so
+  # its dhcp module has to be disabled as well
+  hardware.facter.detected.dhcp.enable = false;
+
   networking = {
+    useDHCP = false;
+
+    # disable the wireless interface, because it causes issues for some reason
     interfaces.wlp15s0.useDHCP = false;
     networkmanager.unmanaged = [ "wlp15s0" ];
   };
