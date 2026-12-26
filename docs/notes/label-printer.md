@@ -27,7 +27,15 @@ sharing on, and `openFirewall` needs it.
 
 ## Printing
 
-Print a file from the machine that has the printer:
+Both queues show up in print dialogs, as "Knaon Y813BT (USB)" and "Knaon Y813BT (Bluetooth)", with
+4×6 inch labels as the default size. Each is a CUPS queue that forwards to the local LPrint over
+`ipps://localhost:8631/ipp/print/<queue>`. `lprint-cups.service` creates them at boot by asking
+LPrint what the printer supports, so they need no driver. It's a service of its own on purpose: with
+`hardware.printers.ensurePrinters`, an LPrint that isn't answering yet would make `cups.service`
+itself fail, and take the other printers with it.
+
+From a terminal, `lp -d knaon-bluetooth label.pdf` goes through CUPS, and this goes straight to
+LPrint:
 
 ```sh
 lprint-admin submit -d knaon-usb label.png
@@ -69,8 +77,24 @@ The printer's serial port service is on RFCOMM channel 1, which is the bridge's 
 it, run `sdptool browse 84:A3:4B:15:20:C1` from `nix shell nixpkgs#bluez`.
 
 The bridge accepts one client at a time, because the printer only takes one connection. If the
-printer is off or out of range, a job fails right away and the bridge keeps running, so the queue
+printer is off or out of range, the bridge hangs up on the job and keeps running, so the queue
 recovers once the printer is back. `journalctl -u rfcomm-tcp-bridge-knaon` shows what happened.
+
+LPrint can't see that failure. It writes the job into a TCP socket and is done, so a job that the
+bridge couldn't deliver still shows as completed. If a label doesn't come out, check the bridge's
+journal before suspecting LPrint.
+
+### Permission denied
+
+`couldn't reach … Permission denied` in the bridge's journal isn't a sandbox problem. Bluetooth
+reports a rejected pairing that way: BlueZ kept a pairing that the printer has since forgotten,
+which this printer does when it's switched off. Remove it and the next job pairs afresh:
+
+```sh
+bluetoothctl remove 84:A3:4B:15:20:C1
+```
+
+The bridge logs that advice when it sees the error.
 
 ## The listener bug
 
