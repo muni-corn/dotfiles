@@ -14,6 +14,7 @@ in
   outputs.checks = {
     bambuddy-sandbox = mkTest ./bambuddy-sandbox.nix;
     hdparm-sandbox = mkTest ./hdparm-sandbox.nix;
+    lprint-cups = mkTest ./lprint-cups.nix;
     lprint-sandbox = mkTest ./lprint-sandbox.nix;
     munibot-sandbox = mkTest ./munibot-sandbox.nix;
     rfcomm-tcp-bridge-sandbox = mkTest ./rfcomm-tcp-bridge-sandbox.nix;
