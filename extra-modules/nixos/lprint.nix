@@ -56,6 +56,29 @@ let
 
   lprint = lib.getExe cfg.package;
 
+  cupsPrinters = lib.filterAttrs (_: printer: printer.cups.enable) cfg.printers;
+
+  # asking the printer what it supports (the "everywhere" model) saves needing
+  # a driver for it. cups can only do that while lprint is answering, so keep
+  # trying for a minute instead of giving up at boot
+  createQueue =
+    name: printer:
+    let
+      uri = "ipps://localhost:${toString cfg.port}/ipp/print/${name}";
+    in
+    ''
+      attempts=0
+      until lpadmin -p ${lib.escapeShellArg name} -E -v ${lib.escapeShellArg uri} -m everywhere \
+        -D ${lib.escapeShellArg printer.cups.description}; do
+        attempts=$((attempts + 1))
+        if [ "$attempts" -ge 30 ]; then
+          echo "cups couldn't set up ${name} from ${uri}, is lprint answering?" >&2
+          exit 1
+        fi
+        sleep 2
+      done
+    '';
+
   # adds the printer, or updates it when an earlier boot already added it, so
   # the declared device, driver and options always win over what's saved
   configurePrinter =
@@ -137,41 +160,59 @@ in
         `lprint-admin` are left alone.
       '';
       type = types.attrsOf (
-        types.submodule {
-          options = {
-            device = mkOption {
-              type = types.str;
-              example = "socket://127.0.0.1:9100";
-              description = ''
-                Device uri of the printer, as listed by `lprint-admin devices`.
-              '';
-            };
-            driver = mkOption {
-              type = types.str;
-              example = "tspl_203dpi";
-              description = ''
-                Name of the driver, as listed by `lprint-admin drivers`.
-              '';
-            };
-            options = mkOption {
-              type = types.attrsOf types.str;
-              default = { };
-              example = {
-                printer-darkness = "60";
+        types.submodule (
+          { name, ... }:
+          {
+            options = {
+              device = mkOption {
+                type = types.str;
+                example = "socket://127.0.0.1:9100";
+                description = ''
+                  Device uri of the printer, as listed by `lprint-admin devices`.
+                '';
               };
-              description = ''
-                Printer options, passed as `-o name=value`. `lprint-admin options
-                -d queue` lists the ones a printer supports.
-              '';
+              driver = mkOption {
+                type = types.str;
+                example = "tspl_203dpi";
+                description = ''
+                  Name of the driver, as listed by `lprint-admin drivers`.
+                '';
+              };
+              options = mkOption {
+                type = types.attrsOf types.str;
+                default = { };
+                example = {
+                  printer-darkness = "60";
+                };
+                description = ''
+                  Printer options, passed as `-o name=value`. `lprint-admin options
+                  -d queue` lists the ones a printer supports.
+                '';
+              };
+              cups = {
+                enable = mkEnableOption ''
+                  a CUPS queue for this printer, so that print dialogs offer it.
+                  Needs services.printing
+                '';
+                description = mkOption {
+                  type = types.str;
+                  default = name;
+                  description = "Name of the CUPS queue in print dialogs.";
+                };
+              };
             };
-          };
-        }
+          }
+        )
       );
     };
   };
 
   config = mkIf cfg.enable {
     assertions = [
+      {
+        assertion = cupsPrinters != { } -> config.services.printing.enable;
+        message = "services.lprint.printers.<name>.cups.enable creates queues in CUPS, which needs services.printing.enable.";
+      }
       {
         assertion = cfg.openFirewall -> cfg.shareOnNetwork;
         message = "services.lprint.openFirewall opens a port that lprint only listens on when services.lprint.shareOnNetwork is enabled.";
@@ -314,6 +355,37 @@ in
         RestrictRealtime = true;
         LockPersonality = true;
         SystemCallArchitectures = "native";
+      };
+    };
+
+    # separate from the printers above, so a cups that can't be reached doesn't
+    # stop them being set up, and an lprint that can't be reached doesn't stop
+    # cups from starting. it runs as root, which is what lpadmin needs
+    systemd.services.lprint-cups = mkIf (cupsPrinters != { }) {
+      description = "Create CUPS queues for LPrint printers";
+      wantedBy = [ "multi-user.target" ];
+      wants = [
+        "cups.service"
+        "lprint-printers.service"
+      ];
+      after = [
+        "cups.service"
+        "lprint-printers.service"
+      ];
+      path = [ config.services.printing.package ];
+      script = lib.concatStrings (lib.mapAttrsToList createQueue cupsPrinters);
+
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ProtectHome = true;
+        PrivateTmp = true;
+        NoNewPrivileges = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectControlGroups = true;
+        RestrictRealtime = true;
+        LockPersonality = true;
       };
     };
 
