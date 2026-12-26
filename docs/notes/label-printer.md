@@ -1,0 +1,118 @@
+# Label printer
+
+The Knaon Y813BT is a 203 dpi thermal label printer (USB id `5958:0130`, Bluetooth name
+`Y813BT-20C1`, address `84:A3:4B:15:20:C1`). It speaks TSPL, like the other YXWL-made printers.
+Knaon's own Linux driver is a closed source CUPS filter with an installer that writes into `/usr`,
+so it isn't used here. [LPrint](https://github.com/michaelrsweet/lprint) is open source, is in
+nixpkgs, and has a generic TSPL driver.
+
+## How it fits together
+
+- `extra-modules/nixos/lprint.nix` runs LPrint as a sandboxed system service (`services.lprint`). It
+  runs as the `lprint` user in the `lp` group, which is what grants access to USB printers. Its
+  state, socket and spool live in `/var/lib/lprint`, `/run/lprint` and `/var/cache/lprint`.
+- `label-printer.nix` turns it on for the graphical machines and declares the queues:
+  - `knaon-usb` for the printer when it's plugged in
+  - `knaon-bluetooth` for the printer over Bluetooth
+- `pkgs/rfcomm-tcp-bridge` and `extra-modules/nixos/rfcomm-tcp-bridge.nix` expose the printer's
+  Bluetooth serial port as `127.0.0.1:9100`. LPrint can't speak Bluetooth, but it can print to a TCP
+  socket.
+- `pkgs/pappl` patches the library that LPrint is built on. See
+  [the listener bug](#the-listener-bug).
+
+Every machine runs its own LPrint and advertises it as "LPrint on <hostname>". A queue only works on
+the machine that has the printer plugged in or paired. The others are for printing to that machine.
+
+## Printing
+
+Print a file from the machine that has the printer:
+
+```sh
+lprint-admin submit -d knaon-usb label.png
+```
+
+Other computers on the network find the queues through mDNS as driverless IPP Everywhere printers.
+LPrint only speaks TLS, so the address is `ipps://<hostname>.local:8631/ipp/print/<queue>`, and its
+web interface is at `https://<hostname>.local:8631/`. The certificate is self-signed, so browsers
+warn about it. LPrint creates it on the first connection.
+
+The default media is 4×6 inch labels with gap tracking. Other sizes can be set per queue with
+`services.lprint.printers.<queue>.options`. `lprint-admin options -d knaon-usb` lists the names.
+
+## Administration
+
+Use `lprint-admin` instead of `lprint`. The `lprint` client starts a private server of its own when
+it can't find the real one's socket, so run as yourself it quietly talks to the wrong server.
+`lprint-admin` runs it as the service user with the right environment.
+
+```sh
+lprint-admin printers
+lprint-admin devices
+lprint-admin drivers
+lprint-admin status
+```
+
+Queues that are declared in Nix are applied again whenever `lprint.service` starts, so changes made
+to them by hand don't last. Queues added by hand are left alone.
+
+## Bluetooth
+
+The printer has to be paired once on each machine that should print over Bluetooth. BlueZ pairs
+automatically on the first connection, but it can also be done by hand:
+
+```sh
+bluetoothctl pair 84:A3:4B:15:20:C1
+bluetoothctl trust 84:A3:4B:15:20:C1
+```
+
+The printer's serial port service is on RFCOMM channel 1, which is the bridge's default. To check
+it, run `sdptool browse 84:A3:4B:15:20:C1` from `nix shell nixpkgs#bluez`.
+
+The bridge accepts one client at a time, because the printer only takes one connection. If the
+printer is off or out of range, a job fails right away and the bridge keeps running, so the queue
+recovers once the printer is back. `journalctl -u rfcomm-tcp-bridge-knaon` shows what happened.
+
+## The listener bug
+
+PAPPL 1.4.13, the library under LPrint, has a bug in the main loop that pauses listening on every
+other pass. Any connection that arrives during a paused pass waits for the loop's 30 second timeout,
+so about every second request takes half a minute. It affects the web interface, `lprint-admin` and
+printing from other computers. It's
+[PAPPL issue 457](https://github.com/michaelrsweet/pappl/issues/457) and fixed upstream, but not
+released yet, so `pkgs/pappl` applies the one line fix. Remove it once nixpkgs has a release that
+includes it.
+
+`tests/lprint-sandbox.nix` puts a time limit on its client calls, so it fails if the delay comes
+back.
+
+## Tests
+
+The sandbox of each service has a VM test. They need KVM:
+
+```sh
+devenv build outputs.checks.lprint-sandbox
+devenv build outputs.checks.rfcomm-tcp-bridge-sandbox
+```
+
+The VMs have no USB or Bluetooth hardware, so these tests can't cover access to the real printer.
+After deploying, check that by hand:
+
+```sh
+lprint-admin devices
+lprint-admin submit -d knaon-usb label.png
+```
+
+`lprint-admin devices` should list `usb://Knaon%20/Y813BT?serial=1234567890ABCDEF`. LPrint only
+opens a USB printer when the queue's device uri matches the one it generates from the printer's
+device id character for character, and the id says `MFG:Knaon ;` with a trailing space, which LPrint
+encodes as `%20`. CUPS trims it, so the `usb://Knaon/Y813BT…` uri that `lpinfo -v` shows doesn't
+work here. If the list shows something else, for example after a firmware update, copy that uri into
+`label-printer.nix`. An empty list means the service can't open the device: check that
+`/dev/bus/usb/*/*` is in the `lp` group (`ls -l` on it) and read `journalctl -u lprint`.
+
+## Adding the printer to LPrint
+
+LPrint doesn't recognise the Y813BT by itself yet, which is why the queue is declared by hand. The
+printer reports `MFG:Knaon ;CMD: ;MODEL:Y813BT;DES:LabelPrinter;` as its IEEE 1284 device id. The
+related Vevor Y428BT already has a driver entry that matches the same way, so adding one for this
+model upstream should make `lprint autoadd` pick it up.
