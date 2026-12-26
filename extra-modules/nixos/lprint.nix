@@ -52,6 +52,32 @@ let
       env ${lib.escapeShellArgs (lib.mapAttrsToList (name: value: "${name}=${value}") environment)} \
       ${lib.getExe cfg.package} "$@"
   '';
+
+  lprint = lib.getExe cfg.package;
+
+  # adds the printer, or updates it when an earlier boot already added it, so
+  # the declared device, driver and options always win over what's saved
+  configurePrinter =
+    name: printer:
+    let
+      options = lib.concatLists (
+        lib.mapAttrsToList (key: value: [
+          "-o"
+          "${key}=${value}"
+        ]) printer.options
+      );
+    in
+    ''
+      if ${lprint} printers | grep -qxF ${lib.escapeShellArg name}; then
+        action=modify
+      else
+        action=add
+      fi
+      ${lprint} "$action" -d ${lib.escapeShellArg name} \
+        -v ${lib.escapeShellArg printer.device} \
+        -m ${lib.escapeShellArg printer.driver} \
+        ${lib.escapeShellArgs options}
+    '';
 in
 {
   options.services.lprint = {
@@ -90,6 +116,51 @@ in
         Extra options for `lprint server`, passed as `-o name=value`. See
         lprint-server(1) for the list.
       '';
+    };
+
+    printers = mkOption {
+      default = { };
+      example = {
+        shipping = {
+          device = "usb://Vendor/Model?serial=1234";
+          driver = "tspl_203dpi";
+        };
+      };
+      description = ''
+        Printers to keep configured, by queue name. Printers added by hand with
+        `lprint-admin` are left alone.
+      '';
+      type = types.attrsOf (
+        types.submodule {
+          options = {
+            device = mkOption {
+              type = types.str;
+              example = "socket://127.0.0.1:9100";
+              description = ''
+                Device uri of the printer, as listed by `lprint-admin devices`.
+              '';
+            };
+            driver = mkOption {
+              type = types.str;
+              example = "tspl_203dpi";
+              description = ''
+                Name of the driver, as listed by `lprint-admin drivers`.
+              '';
+            };
+            options = mkOption {
+              type = types.attrsOf types.str;
+              default = { };
+              example = {
+                printer-darkness = "60";
+              };
+              description = ''
+                Printer options, passed as `-o name=value`. `lprint-admin options
+                -d queue` lists the ones a printer supports.
+              '';
+            };
+          };
+        }
+      );
     };
   };
 
@@ -179,6 +250,60 @@ in
           "@system-service"
           "~@privileged"
         ];
+      };
+    };
+
+    # runs again whenever the server restarts, since that is when it reloads
+    # its saved printers
+    systemd.services.lprint-printers = mkIf (cfg.printers != { }) {
+      description = "Configure LPrint printers";
+      wantedBy = [ "lprint.service" ];
+      after = [ "lprint.service" ];
+      bindsTo = [ "lprint.service" ];
+      inherit environment;
+      path = [ pkgs.gnugrep ];
+
+      # the client starts a private server when the socket is missing, which
+      # would take the printers with it, so wait for the real one
+      script = ''
+        socket=${runtimeDir}/lprint$(id -u).sock
+        for _ in $(seq 60); do
+          [ -S "$socket" ] && break
+          sleep 1
+        done
+        if [ ! -S "$socket" ]; then
+          echo "lprint's socket never appeared at $socket, is lprint.service running?" >&2
+          exit 1
+        fi
+
+        ${lib.concatStrings (lib.mapAttrsToList configurePrinter cfg.printers)}
+      '';
+
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        User = cfg.user;
+        Group = cfg.group;
+
+        # it only talks to the server over its unix socket, so it gets none of
+        # the server's access to usb printers or the network
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+        PrivateDevices = true;
+        UMask = "0077";
+        RestrictAddressFamilies = [ "AF_UNIX" ];
+        CapabilityBoundingSet = "";
+        NoNewPrivileges = true;
+        RestrictSUIDSGID = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectKernelLogs = true;
+        ProtectControlGroups = true;
+        RestrictNamespaces = true;
+        RestrictRealtime = true;
+        LockPersonality = true;
+        SystemCallArchitectures = "native";
       };
     };
 
