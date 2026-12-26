@@ -36,6 +36,7 @@ let
     server-port = toString cfg.port;
     spool-directory = cacheDir;
   }
+  // lib.optionalAttrs (!cfg.shareOnNetwork) { listen-hostname = "localhost"; }
   // cfg.settings;
 
   serverArgs = lib.concatLists (
@@ -103,7 +104,12 @@ in
         ipps only, so clients need to connect over tls.
       '';
     };
-    openFirewall = mkEnableOption "opening the port for LPrint in the firewall";
+    shareOnNetwork = mkEnableOption ''
+      listening on every network address and advertising the printers over
+      mdns. Without it the server only listens on the loopback address and
+      nothing on the network can see it
+    '';
+    openFirewall = mkEnableOption "opening the port for LPrint in the firewall, which needs shareOnNetwork";
 
     settings = mkOption {
       type = types.attrsOf types.str;
@@ -165,6 +171,13 @@ in
   };
 
   config = mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.openFirewall -> cfg.shareOnNetwork;
+        message = "services.lprint.openFirewall opens a port that lprint only listens on when services.lprint.shareOnNetwork is enabled.";
+      }
+    ];
+
     environment.systemPackages = [ admin ];
 
     networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [ cfg.port ];
@@ -172,7 +185,7 @@ in
     # lprint registers its printers with avahi as user services, which the
     # daemon refuses by default. the address records are what lets other
     # machines resolve this host's .local name after they find a printer
-    services.avahi = {
+    services.avahi = mkIf cfg.shareOnNetwork {
       enable = mkDefault true;
       settings.publish = {
         disable-publishing = mkDefault false;
@@ -184,11 +197,8 @@ in
     systemd.services.lprint = {
       description = "LPrint label print server";
       wantedBy = [ "multi-user.target" ];
-      after = [
-        "network.target"
-        "avahi-daemon.socket"
-      ];
-      wants = [ "avahi-daemon.socket" ];
+      after = [ "network.target" ] ++ lib.optional cfg.shareOnNetwork "avahi-daemon.socket";
+      wants = lib.optional cfg.shareOnNetwork "avahi-daemon.socket";
       inherit environment;
 
       serviceConfig = {

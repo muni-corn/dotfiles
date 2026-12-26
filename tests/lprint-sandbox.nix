@@ -1,7 +1,13 @@
 # checks that the sandboxed lprint service starts, keeps its declared printers
-# configured, keeps its state in its own directory, and shares its printers
-# over tls and mdns
+# configured, keeps its state in its own directory, shares its printers over tls
+# and mdns when asked to, and stays off the network when not
 { pkgs, ... }:
+let
+  # without the pappl fix, every second connection waits 30 seconds
+  lprint = pkgs.lprint.override {
+    pappl = pkgs.callPackage ../pkgs/pappl { inherit (pkgs) pappl; };
+  };
+in
 {
   name = "lprint-sandbox";
 
@@ -11,16 +17,28 @@
 
       services.lprint = {
         enable = true;
+        shareOnNetwork = true;
         openFirewall = true;
 
-        # without the pappl fix, every second connection waits 30 seconds
-        package = pkgs.lprint.override {
-          pappl = pkgs.callPackage ../pkgs/pappl { inherit (pkgs) pappl; };
-        };
+        package = lprint;
 
         # nothing listens on the printer's port, which is fine: adding a
         # printer doesn't need it to be reachable
         printers.label = {
+          device = "socket://127.0.0.1:9100";
+          driver = "tspl_203dpi";
+        };
+      };
+    };
+
+    # the firewall is off, so only lprint's own binding keeps it off the network
+    local = {
+      imports = [ ../extra-modules/nixos/lprint.nix ];
+      networking.firewall.enable = false;
+      services.lprint = {
+        enable = true;
+        package = lprint;
+        printers.quiet = {
           device = "socket://127.0.0.1:9100";
           driver = "tspl_203dpi";
         };
@@ -86,6 +104,18 @@
 
     # and they find the printer through mdns
     client.wait_until_succeeds("avahi-browse -a -t -p | grep -q label")
+
+    # without shareOnNetwork it only listens on loopback, even with no firewall
+    local.wait_for_unit("lprint.service")
+    local.wait_for_unit("lprint-printers.service")
+    assert local.succeed("timeout 10 lprint-admin printers").split() == ["quiet"]
+    listening = local.succeed("ss -H -ltn 'sport = :8631'")
+    assert "127.0.0.1:8631" in listening, listening
+    for wildcard in ["0.0.0.0:8631", "[::]:8631", "*:8631"]:
+        assert wildcard not in listening, listening
+    local.succeed("curl -sk --max-time 10 https://localhost:8631/ | grep -qi '<html'")
+    client.fail("curl -sk --max-time 5 https://local:8631/")
+    client.fail("avahi-browse -a -t -p | grep -q quiet")
 
     journal = server.succeed("journalctl -u lprint.service -u lprint-printers.service --no-pager -o cat")
     denial = r"SIGSYS|status=31|Bad system call|permission denied|read-only file system|operation not permitted"
