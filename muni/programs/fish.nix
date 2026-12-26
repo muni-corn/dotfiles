@@ -93,9 +93,11 @@
       bp = "bugwarrior pull";
 
       # devenv abbrs
+      dR = "devenv repl";
       dS = "devenv search";
       dT = "devenv tasks";
       dU = "devenv update";
+      da = "devenv allow";
       db = "devenv build";
       dc = "devenv container";
       di = "devenv init";
@@ -108,7 +110,7 @@
       dmr = "devenv machines rollback";
       dms = "devenv machines status";
       dp = "devenv processes";
-      dr = "devenv repl";
+      dr = "devenv revoke";
       ds = "devenv shell";
       dt = "devenv test";
       du = "devenv up";
