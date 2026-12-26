@@ -42,6 +42,9 @@
     # lprint links against pappl, so this fixes it too
     pappl = final.callPackage ../pkgs/pappl { inherit (prev) pappl; };
 
+    # exposes bluetooth serial printers as local tcp sockets, for lprint
+    rfcomm-tcp-bridge = final.callPackage ../pkgs/rfcomm-tcp-bridge { };
+
     # package for toona, which adds third-party filaments to slicers
     toona = final.callPackage ../pkgs/toona { };
 
