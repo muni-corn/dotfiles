@@ -1,7 +1,7 @@
 # the knaon y813bt label printer, over usb or bluetooth. every graphical
-# machine runs lprint and advertises its queues, so the printer can be shared
-# from whichever one it's plugged into or paired with
-{ config, ... }:
+# machine runs its own lprint for the printer it has plugged in or paired, and
+# none of them are reachable from the network
+{ ... }:
 {
   imports = [
     ./extra-modules/nixos/lprint.nix
@@ -10,15 +10,6 @@
 
   services.lprint = {
     enable = true;
-
-    settings = {
-      # what other machines see when they browse for printers
-      system-name = "LPrint on ${config.networking.hostName}";
-
-      # when two machines advertise the same queue name, tell them apart by
-      # hostname instead of an opaque serial number
-      server-options = "dnssd-host";
-    };
 
     # lprint doesn't know this model yet, so it has to be added by hand. it
     # speaks tspl like the other yxwl printers. 4x6 inch labels are the
