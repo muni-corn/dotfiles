@@ -22,12 +22,22 @@
       # shows what lprint makes
       device = "usb://Knaon%20/Y813BT?serial=1234567890ABCDEF";
       driver = "tspl_203dpi";
+
+      # shows up in print dialogs
+      cups = {
+        enable = true;
+        description = "Knaon Y813BT (USB)";
+      };
     };
 
     # the same printer over bluetooth, through the bridge below
     printers.knaon-bluetooth = {
       device = "socket://127.0.0.1:9100";
       driver = "tspl_203dpi";
+      cups = {
+        enable = true;
+        description = "Knaon Y813BT (Bluetooth)";
+      };
     };
   };
 
