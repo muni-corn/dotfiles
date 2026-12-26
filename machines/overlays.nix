@@ -39,6 +39,9 @@
       '';
     });
 
+    # lprint links against pappl, so this fixes it too
+    pappl = final.callPackage ../pkgs/pappl { inherit (prev) pappl; };
+
     # package for toona, which adds third-party filaments to slicers
     toona = final.callPackage ../pkgs/toona { };
 
