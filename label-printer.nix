@@ -10,7 +10,6 @@
 
   services.lprint = {
     enable = true;
-    openFirewall = true;
 
     settings = {
       # what other machines see when they browse for printers
