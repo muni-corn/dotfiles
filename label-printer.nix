@@ -1,9 +1,12 @@
-# the knaon y813bt label printer. every graphical machine runs lprint and
-# advertises its queues, so the printer can be shared from whichever one it's
-# plugged into
+# the knaon y813bt label printer, over usb or bluetooth. every graphical
+# machine runs lprint and advertises its queues, so the printer can be shared
+# from whichever one it's plugged into or paired with
 { config, ... }:
 {
-  imports = [ ./extra-modules/nixos/lprint.nix ];
+  imports = [
+    ./extra-modules/nixos/lprint.nix
+    ./extra-modules/nixos/rfcomm-tcp-bridge.nix
+  ];
 
   services.lprint = {
     enable = true;
@@ -30,5 +33,19 @@
       device = "usb://Knaon%20/Y813BT?serial=1234567890ABCDEF";
       driver = "tspl_203dpi";
     };
+
+    # the same printer over bluetooth, through the bridge below
+    printers.knaon-bluetooth = {
+      device = "socket://127.0.0.1:9100";
+      driver = "tspl_203dpi";
+    };
+  };
+
+  # lprint can't speak bluetooth, so this relays the printer's serial port to
+  # a socket on loopback. the printer's serial port service is on channel 1
+  services.rfcomm-tcp-bridge.instances.knaon = {
+    address = "84:A3:4B:15:20:C1";
+    channel = 1;
+    port = 9100;
   };
 }
