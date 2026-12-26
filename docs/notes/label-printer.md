@@ -20,8 +20,10 @@ nixpkgs, and has a generic TSPL driver.
 - `pkgs/pappl` patches the library that LPrint is built on. See
   [the listener bug](#the-listener-bug).
 
-Every machine runs its own LPrint and advertises it as "LPrint on <hostname>". A queue only works on
-the machine that has the printer plugged in or paired. The others are for printing to that machine.
+Every graphical machine runs its own LPrint, and a queue only works on the machine that has the
+printer plugged in or paired. Nothing is shared on the network: LPrint listens on `localhost` only,
+publishes nothing over mDNS, and the firewall stays closed. `services.lprint.shareOnNetwork` turns
+sharing on, and `openFirewall` needs it.
 
 ## Printing
 
@@ -31,10 +33,8 @@ Print a file from the machine that has the printer:
 lprint-admin submit -d knaon-usb label.png
 ```
 
-Other computers on the network find the queues through mDNS as driverless IPP Everywhere printers.
-LPrint only speaks TLS, so the address is `ipps://<hostname>.local:8631/ipp/print/<queue>`, and its
-web interface is at `https://<hostname>.local:8631/`. The certificate is self-signed, so browsers
-warn about it. LPrint creates it on the first connection.
+LPrint's web interface is at `https://localhost:8631/`. The certificate is self-signed, so browsers
+warn about it. LPrint creates it on the first connection. LPrint only speaks TLS.
 
 The default media is 4×6 inch labels with gap tracking. Other sizes can be set per queue with
 `services.lprint.printers.<queue>.options`. `lprint-admin options -d knaon-usb` lists the names.
@@ -84,6 +84,29 @@ includes it.
 
 `tests/lprint-sandbox.nix` puts a time limit on its client calls, so it fails if the delay comes
 back.
+
+## Moving it to munibot later
+
+The plan is to run LPrint on munibot, so that the home server can print and the other machines send
+jobs to it over the LAN or the VPN, without opening a port on a laptop. It waits on a Bluetooth
+adapter for munibot: it has none (`/sys/class/bluetooth` is empty), so today only a USB cable would
+reach the printer from there. What was worked out:
+
+- Import `extra-modules/nixos/lprint.nix` in `server/`, and the bridge module too once there's an
+  adapter (move the `rfcomm-tcp-bridge` instance there and pair the printer with munibot). Remove
+  `label-printer.nix` from `common-graphical.nix`.
+- Reach it through Caddy on a private-only hostname, like spoolman does, instead of opening a port:
+  `import security_headers`, `import private_only` and a `reverse_proxy` to LPrint. Leave LPrint on
+  loopback. That gives clients a real certificate, needs no firewall change, and behaves the same on
+  the LAN and the VPN. mDNS discovery doesn't cross the VPN anyway, so the queues on the other
+  machines should be declared (for example with `hardware.printers.ensurePrinters`).
+- PAPPL rejects any `Host:` header that isn't `localhost`, an IP address, a `.local` name or its own
+  hostname, so the vhost has to rewrite it (`header_up Host 127.0.0.1`), or LPrint answers 400. With
+  `no-tls` in `server-options` the proxy can use plain http to loopback instead of skipping
+  certificate verification.
+- Caddy's IPP support is untested. Check that printing works through it before relying on it.
+- The `lp` group on USB printer nodes comes from systemd's default udev rules, so a server without
+  CUPS gets it too.
 
 ## Tests
 
