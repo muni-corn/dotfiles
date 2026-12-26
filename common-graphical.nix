@@ -8,6 +8,7 @@
     ./extra-modules/nixos/xdg-sound-theme.nix
     ./flatpak.nix
     ./greetd.nix
+    ./label-printer.nix
     ./niri.nix
   ];
 
