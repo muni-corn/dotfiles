@@ -42,10 +42,10 @@
       default_agent = "plan";
 
       # configure models
-      model = "anthropic/claude-sonnet-5-5";
+      model = "anthropic/claude-sonnet-5-6";
       small_model = "anthropic/claude-haiku-5-5";
 
-      agents.plan.model = "anthropic/claude-opus-5-5";
+      agents.plan.model = "anthropic/claude-opus-5-6";
 
       permissions = {
         edit = {
