@@ -2,6 +2,7 @@
 """Expose a Bluetooth serial (RFCOMM) printer as a local TCP socket."""
 
 import argparse
+import errno
 import select
 import socket
 import struct
@@ -14,6 +15,20 @@ CHUNK_SIZE = 4096
 
 def log(message):
     print(message, file=sys.stderr, flush=True)
+
+
+def explain(error, address):
+    """Say what a failed connection most likely means."""
+    if error.errno == errno.EACCES:
+        # the stack reports a rejected pairing as a permission error, which
+        # looks like a sandbox problem but isn't one
+        return (
+            "the printer refused the pairing, which usually means bluez kept an "
+            f"old one that the printer has forgotten. try: bluetoothctl remove {address}"
+        )
+    if error.errno in (errno.EHOSTDOWN, errno.EHOSTUNREACH, errno.ETIMEDOUT):
+        return "is the printer switched on and in range?"
+    return None
 
 
 def connect_printer(address, channel):
@@ -57,6 +72,9 @@ def serve(listener, address, channel, connect=connect_printer):
                 printer = connect(address, channel)
             except OSError as error:
                 log(f"couldn't reach {address} on channel {channel}: {error}")
+                hint = explain(error, address)
+                if hint:
+                    log(hint)
                 continue
             log(f"relaying {peer[0]}:{peer[1]} to {address}")
             try:
