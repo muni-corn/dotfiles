@@ -16,6 +16,7 @@ in
     hdparm-sandbox = mkTest ./hdparm-sandbox.nix;
     lprint-sandbox = mkTest ./lprint-sandbox.nix;
     munibot-sandbox = mkTest ./munibot-sandbox.nix;
+    rfcomm-tcp-bridge-sandbox = mkTest ./rfcomm-tcp-bridge-sandbox.nix;
     spoolman-sandbox = mkTest ./spoolman-sandbox.nix;
     timew-sync-server-sandbox = mkTest ./timew-sync-server-sandbox.nix;
   };
