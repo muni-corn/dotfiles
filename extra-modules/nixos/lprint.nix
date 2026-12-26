@@ -101,10 +101,13 @@ in
     # lprint registers its printers with avahi as user services, which the
     # daemon refuses by default. the address records are what lets other
     # machines resolve this host's .local name after they find a printer
-    services.avahi.settings.publish = {
-      disable-publishing = mkDefault false;
-      disable-user-service-publishing = mkDefault false;
-      publish-addresses = mkDefault true;
+    services.avahi = {
+      enable = mkDefault true;
+      settings.publish = {
+        disable-publishing = mkDefault false;
+        disable-user-service-publishing = mkDefault false;
+        publish-addresses = mkDefault true;
+      };
     };
 
     systemd.services.lprint = {
