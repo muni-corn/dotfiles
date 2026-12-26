@@ -1,0 +1,16 @@
+Fixes the listener pause logic, which paused listening on every pass of the
+main loop instead of only when the client limit is reached. Taken from
+https://github.com/michaelrsweet/pappl/commit/b96c430 (issue #457).
+
+diff --git a/pappl/system.c b/pappl/system.c
+--- a/pappl/system.c
++++ b/pappl/system.c
+@@ -700,7 +700,7 @@ papplSystemRun(pappl_system_t *system)	// I - System
+       for (i = 0; i < system->num_listeners; i ++)
+ 	system->listeners[i].events = POLLIN;
+     }
+-    else if (system->listeners[0].events)
++    else if (system->num_clients >= system->max_clients && system->listeners[0].events)
+     {
+       // Pause listening
+       for (i = 0; i < system->num_listeners; i ++)
