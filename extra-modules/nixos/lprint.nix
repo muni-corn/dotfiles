@@ -373,6 +373,8 @@ in
         "lprint-printers.service"
       ];
       path = [ config.services.printing.package ];
+      # cups only copies a printer's sizes and defaults when it makes the queue
+      restartTriggers = [ config.systemd.services.lprint-printers.script ];
       script = lib.concatStrings (lib.mapAttrsToList createQueue cupsPrinters);
 
       serviceConfig = {
