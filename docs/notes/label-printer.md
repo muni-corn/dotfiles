@@ -19,6 +19,7 @@ nixpkgs, and has a generic TSPL driver.
   socket.
 - `pkgs/pappl` patches the library that LPrint is built on. See
   [the listener bug](#the-listener-bug).
+- `pkgs/lprint` adds the 50×20 mm label size to LPrint. See [label sizes](#label-sizes).
 
 Every graphical machine runs its own LPrint, and a queue only works on the machine that has the
 printer plugged in or paired. Nothing is shared on the network: LPrint listens on `localhost` only,
@@ -28,7 +29,7 @@ sharing on, and `openFirewall` needs it.
 ## Printing
 
 Both queues show up in print dialogs, as "Knaon Y813BT (USB)" and "Knaon Y813BT (Bluetooth)", with
-4×6 inch labels as the default size. Each is a CUPS queue that forwards to the local LPrint over
+50×20 mm labels as the default size. Each is a CUPS queue that forwards to the local LPrint over
 `ipps://localhost:8631/ipp/print/<queue>`. `lprint-cups.service` creates them at boot by asking
 LPrint what the printer supports, so they need no driver. It's a service of its own on purpose: with
 `hardware.printers.ensurePrinters`, an LPrint that isn't answering yet would make `cups.service`
@@ -38,14 +39,45 @@ From a terminal, `lp -d knaon-bluetooth label.pdf` goes through CUPS, and this g
 LPrint:
 
 ```sh
-lprint-admin submit -d knaon-usb label.png
+lprint-admin submit -d knaon-usb - < label.png
 ```
+
+The file has to come in on standard input, because `lprint-admin` runs as the `lprint` user, which
+can't read home directories. LPrint doesn't take PDFs, so print those with `lp`.
 
 LPrint's web interface is at `https://localhost:8631/`. The certificate is self-signed, so browsers
 warn about it. LPrint creates it on the first connection. LPrint only speaks TLS.
 
-The default media is 4×6 inch labels with gap tracking. Other sizes can be set per queue with
-`services.lprint.printers.<queue>.options`. `lprint-admin options -d knaon-usb` lists the names.
+## Label sizes
+
+A job can use any size the printer takes, so changing rolls needs no configuration. Pick the size in
+the print dialog, or pass it to `lp`:
+
+```sh
+lp -d knaon-bluetooth -o media=2.25x1.25 label.pdf
+```
+
+Sizes that aren't listed are written like `-o media=Custom.40x30mm`. Nothing detects which labels
+are loaded, so a wrong size prints misaligned. Firefox remembers the last size used for each
+printer.
+
+Jobs that don't pick a size get 50×20 mm, which `label-printer.nix` sets on both queues. Changes
+made in LPrint's web interface last until `lprint.service` restarts. When changing the default:
+
+- Set `media-source`, `media-tracking` and `media-type` along with `media-ready`. With `media-ready`
+  alone, LPrint sends the default size in a form its own server rejects.
+- A metric size also has to be added to `pkgs/lprint`, or print dialogs won't offer it. CUPS only
+  lists the sizes in LPrint's list.
+- CUPS copies the sizes when it creates a queue. `lprint-cups.service` restarts on deploy when the
+  declared options change, but not after changes made by hand.
+
+`lprint-admin options -d knaon-usb` lists the other options.
+
+### Jobs that vanish
+
+LPrint rejects a job for a size the printer can't take, such as A4, with
+`Unsupported media-col collection value`. CUPS cancels the job and goes back to idle, so print
+dialogs show no error. `journalctl -u cups` has the message.
 
 ## Administration
 
@@ -72,6 +104,10 @@ automatically on the first connection, but it can also be done by hand:
 bluetoothctl pair 84:A3:4B:15:20:C1
 bluetoothctl trust 84:A3:4B:15:20:C1
 ```
+
+There's no need to connect to the printer. The bridge connects for each job, and a connect button in
+a Bluetooth manager fails with `No more profiles to connect to`, since BlueZ has nothing to run on a
+serial port. The `Y813BT-20C1_LE` device isn't used.
 
 The printer's serial port service is on RFCOMM channel 1, which is the bridge's default. To check
 it, run `sdptool browse 84:A3:4B:15:20:C1` from `nix shell nixpkgs#bluez`.
@@ -146,7 +182,7 @@ After deploying, check that by hand:
 
 ```sh
 lprint-admin devices
-lprint-admin submit -d knaon-usb label.png
+lprint-admin submit -d knaon-usb - < label.png
 ```
 
 `lprint-admin devices` should list `usb://Knaon%20/Y813BT?serial=1234567890ABCDEF`. LPrint only
