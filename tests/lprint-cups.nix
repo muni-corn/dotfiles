@@ -21,14 +21,23 @@
     services.lprint = {
       enable = true;
 
-      # without the pappl fix, every second connection waits 30 seconds
-      package = pkgs.lprint.override {
-        pappl = pkgs.callPackage ../pkgs/pappl { inherit (pkgs) pappl; };
+      # without the pappl fix, every second connection waits 30 seconds, and
+      # without the lprint one cups doesn't offer 50x20 mm labels
+      package = pkgs.callPackage ../pkgs/lprint {
+        lprint = pkgs.lprint.override {
+          pappl = pkgs.callPackage ../pkgs/pappl { inherit (pkgs) pappl; };
+        };
       };
 
       printers.labels = {
         device = "socket://127.0.0.1:9100";
         driver = "tspl_203dpi";
+        options = {
+          media-ready = "custom_50x20mm_50x20mm";
+          media-source = "main-roll";
+          media-tracking = "gap";
+          media-type = "labels";
+        };
         cups = {
           enable = true;
           description = "Test labels";
@@ -56,21 +65,29 @@
     assert "ipps://localhost:8631/ipp/print/labels" in desktop.succeed("lpstat -v labels")
     assert "Test labels" in desktop.succeed("lpstat -l -p labels")
 
+    # the printer's label size is what cups offers by default
+    assert "*50x20mm" in desktop.succeed("lpoptions -p labels -l")
+
     # a job goes through cups' filters and into lprint, and comes out as tspl.
     # print dialogs send pdf, so use one that needs no fonts
     desktop.succeed(
-        "gs -q -sDEVICE=pdfwrite -o /tmp/label.pdf -c"
-        " 'newpath 50 50 moveto 500 50 lineto 500 500 lineto 50 500 lineto closepath"
-        " 12 setlinewidth stroke showpage'"
+        "gs -q -sDEVICE=pdfwrite -dDEVICEWIDTHPOINTS=142 -dDEVICEHEIGHTPOINTS=57"
+        " -o /tmp/label.pdf -c"
+        " 'newpath 10 10 moveto 132 10 lineto 132 47 lineto 10 47 lineto closepath"
+        " 2 setlinewidth stroke showpage'"
     )
     desktop.succeed("lp -d labels /tmp/label.pdf")
 
     # the job is written in pieces, and its last command follows the bitmap
     # directly instead of starting a line, so wait for that
     desktop.wait_until_succeeds("grep -a -q 'PRINT 1,1' /tmp/printed.tspl", timeout=60)
-    desktop.succeed("grep -a -q '^SIZE ' /tmp/printed.tspl")
+    desktop.succeed("grep -a -q '^SIZE 50 mm,20 mm' /tmp/printed.tspl")
     desktop.succeed("grep -a -q '^BITMAP ' /tmp/printed.tspl")
     desktop.wait_until_succeeds("lpstat -W completed -o labels | grep -q labels", timeout=60)
+
+    # another size can be picked for a single job
+    desktop.succeed("lp -d labels -o media=2.25x1.25 /tmp/label.pdf")
+    desktop.wait_until_succeeds("grep -a -q 'SIZE 57 mm,32 mm' /tmp/printed.tspl", timeout=60)
 
     # setting the queue up again is harmless
     desktop.succeed("systemctl restart lprint-cups.service")
