@@ -1,0 +1,10 @@
+--- a/lprint-tspl.c	2026-12-27 19:38:21.588690071 -0700
++++ b/lprint-tspl.c	2026-12-27 19:38:21.594690112 -0700
+@@ -36,6 +36,7 @@
+ 
+   "oe_2x0.37-label_2x0.37in",
+   "oe_2x0.5-label_2x0.5in",
++  "custom_50x20mm_50x20mm",
+   "oe_2x1-label_2x1in",
+   "oe_2x1.25-label_2x1.25in",
+   "oe_2x2-label_2x2in",

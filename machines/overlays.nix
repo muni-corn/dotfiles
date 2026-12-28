@@ -42,6 +42,9 @@
     # lprint links against pappl, so this fixes it too
     pappl = final.callPackage ../pkgs/pappl { inherit (prev) pappl; };
 
+    # adds the 50x20 mm label size to the tspl driver
+    lprint = final.callPackage ../pkgs/lprint { inherit (prev) lprint; };
+
     # exposes bluetooth serial printers as local tcp sockets, for lprint
     rfcomm-tcp-bridge = final.callPackage ../pkgs/rfcomm-tcp-bridge { };
 
